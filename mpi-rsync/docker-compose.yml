@@ -1,0 +1,50 @@
+services:
+  receiver:
+    build: .
+    hostname: receiver
+    volumes:
+      - ssh:/demo-ssh
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        mkdir -p /root/.ssh
+        if [ ! -s /demo-ssh/id_ed25519 ]; then
+          ssh-keygen -q -t ed25519 -N '' -f /demo-ssh/id_ed25519
+        fi
+        cp /demo-ssh/id_ed25519.pub /root/.ssh/authorized_keys
+        ssh-keygen -A
+        awk '{print "receiver", $$1, $$2}' /etc/ssh/ssh_host_ed25519_key.pub > /demo-ssh/known_hosts
+        exec /usr/sbin/sshd -D -e -o PasswordAuthentication=no -o PermitRootLogin=prohibit-password
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /demo-ssh/known_hosts && ssh-keyscan -T 2 -t ed25519 localhost >/dev/null 2>&1"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  sender:
+    build: .
+    hostname: sender
+    depends_on:
+      receiver:
+        condition: service_healthy
+    volumes:
+      - ssh:/demo-ssh:ro
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        install -d -m 700 /root/.ssh
+        install -m 600 /demo-ssh/id_ed25519 /root/.ssh/id_ed25519
+        install -m 600 /demo-ssh/known_hosts /root/.ssh/known_hosts
+        mkdir -p /tmp/source/nested
+        printf 'Topic 7 over MPI\n' > /tmp/source/nested/message
+        mpirun --allow-run-as-root --hostfile hostfile --map-by ppr:1:node -np 2 \
+          /opt/mpi-rsync/bin/mpi_rsync /tmp/source /tmp/replica
+        ssh -o BatchMode=yes receiver cat /tmp/replica/nested/message > /tmp/received
+        cmp /tmp/source/nested/message /tmp/received
+        echo 'Verified receiver copy'
+
+volumes:
+  ssh:
