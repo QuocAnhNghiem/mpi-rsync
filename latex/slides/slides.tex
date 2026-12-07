@@ -1,0 +1,555 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{fontspec}
+\setsansfont{Noto Sans}[Scale=0.91]
+\setmonofont{Inconsolata}[Scale=0.90]
+
+\usepackage{booktabs,tabularx,amsmath,listings,tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+% ---- Clean, high-contrast modern palette ----
+\definecolor{Navy}{HTML}{0F2A44}
+\definecolor{Teal}{HTML}{0E7C7B}
+\definecolor{SoftTeal}{HTML}{EBF7F6}
+\definecolor{Amber}{HTML}{C26D0A}
+\definecolor{SoftAmber}{HTML}{FEF6EB}
+\definecolor{Coral}{HTML}{C0392B}
+\definecolor{SoftCoral}{HTML}{FDEDEC}
+\definecolor{Slate}{HTML}{243447}
+\definecolor{Muted}{HTML}{5C6F82}
+\definecolor{BgCard}{HTML}{F6F8FA}
+\definecolor{Border}{HTML}{D8E2EC}
+
+\setbeamercolor{normal text}{fg=Slate,bg=white}
+\setbeamercolor{structure}{fg=Teal}
+\setbeamercolor{frametitle}{fg=Navy,bg=white}
+\setbeamercolor{footline}{fg=Muted,bg=white}
+\setbeamercolor{itemize item}{fg=Teal}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{Teal}\raisebox{0.15ex}{\tiny$\blacksquare$}}
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+
+\setbeamertemplate{frametitle}{%
+  \vspace{3.5mm}%
+  \insertframetitle\par
+  \vspace{1.2mm}%
+  {\color{Teal}\rule{14mm}{1.8pt}}\par
+  \vspace{1mm}%
+}
+
+\setbeamertemplate{footline}{%
+  \hspace*{10mm}\scriptsize\color{Muted}
+  USTH ICT \enspace$\cdot$\enspace Distributed Systems Midterm \enspace$\cdot$\enspace Topic 7 (\texttt{mpi-rsync})
+  \hfill
+  \textbf{\color{Navy}\insertframenumber} / \inserttotalframenumber
+  \hspace*{10mm}\vspace{3mm}%
+}
+
+% ---- Reusable visual helpers ----
+\newcommand{\tagpill}[2][Teal]{%
+  \tikz[baseline=(X.base)] \node[fill=#1!14,text=#1,rounded corners=2.5pt,
+    inner xsep=5pt,inner ysep=2pt,font=\scriptsize\bfseries] (X) {#2};%
+}
+\newcommand{\code}[1]{\texttt{\color{Navy}\detokenize{#1}}}
+\newcommand{\card}[3][BgCard]{%
+  \begin{tikzpicture}
+    \node[fill=#1,draw=Border,rounded corners=4pt,inner sep=7pt,
+      text width=\dimexpr\linewidth-16pt\relax,align=left] {%
+      {\color{Navy}\textbf{#2}}\par\vspace{2.5pt}#3};
+  \end{tikzpicture}%
+}
+\newcommand{\takeaway}[1]{%
+  \par\vfill
+  \begin{tikzpicture}
+    \node[fill=SoftTeal,draw=Teal!40,rounded corners=3pt,inner xsep=8pt,
+      inner ysep=4.5pt,text width=\dimexpr\linewidth-18pt\relax,align=left,font=\small] {%
+      {\color{Teal}\textbf{Key point:}} \enspace #1};
+  \end{tikzpicture}%
+}
+
+\lstset{
+  language=C,
+  basicstyle=\ttfamily\scriptsize,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  backgroundcolor=\color{BgCard},
+  keywordstyle=\color{Navy}\bfseries,
+  commentstyle=\color{Teal},
+  frame=single,
+  rulecolor=\color{Border},
+  framesep=4pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=2pt,
+  belowskip=2pt
+}
+
+\tikzset{
+  nodebox/.style={rounded corners=4pt,draw=Teal,thick,fill=SoftTeal,
+    align=center,inner sep=7pt,font=\small},
+  arrow/.style={-{Stealth[length=2.3mm]},thick,draw=Navy},
+  tarrow/.style={-{Stealth[length=2.3mm]},thick,draw=Teal}
+}
+
+\begin{document}
+
+% ============================================================
+% SLIDE 1: TITLE
+% ============================================================
+\begin{frame}[plain]
+\vspace{4mm}
+\tagpill{USTH ICT}\enspace\tagpill[Navy]{DISTRIBUTED SYSTEMS MIDTERM}\enspace\tagpill[Amber]{TOPIC 7}
+
+\vspace{7mm}
+{\color{Navy}\fontsize{27}{31}\selectfont\bfseries File Synchronization over MPI\par}
+\vspace{3mm}
+{\large\color{Muted} \texttt{mpi-rsync} in C --- send only what changed, not the whole file.\par}
+
+\vspace{6mm}
+{\color{Teal}\rule{\linewidth}{1.2pt}}
+\vspace{4mm}
+
+\begin{columns}[T,onlytextwidth]
+\column{.70\textwidth}
+{\small\color{Navy}\textbf{Group Members (Topic 7)}}\par\vspace{3pt}
+\scriptsize
+\begin{tabular}{@{}l@{\hspace{5pt}}l@{\hspace{9pt}}l@{\hspace{5pt}}l@{}}
+Nghiêm Trọng Quốc Anh & \color{Muted}23BA14004 & Đặng Gia Phúc & \color{Muted}23BA14231\\[3pt]
+Nguyễn Trung Hiếu     & \color{Muted}22BA13138 & Nguyễn Minh Quang & \color{Muted}23BA14243\\[3pt]
+Dương Đình Phong      & \color{Muted}23BA14228 & Nguyễn Tiến Đạt & \color{Muted}22BA13066\\
+\end{tabular}
+\column{.27\textwidth}
+{\small\color{Navy}\textbf{Course Info}}\par\vspace{3pt}
+\scriptsize
+Lecturer: \textbf{Trần Giang Sơn}\\[2pt]
+USTH --- ICT Dept.\\[2pt]
+Ref: \texttt{rsync.samba.org}
+\end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 2: PRESENTATION PLAN (6 MEMBERS)
+% ============================================================
+\begin{frame}{Presentation Plan \& Team Roles}
+\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{@{}llXl@{}}
+\toprule
+\textbf{Member} & \textbf{Slides} & \textbf{What they present \& own} & \textbf{Module}\\
+\midrule
+Nghiêm Trọng Quốc Anh & 1--4   & Problem, why MPI, project lead & \code{app/main.c}\\
+Nguyễn Trung Hiếu     & 5--6   & Architecture \& 4-step MPI protocol & \code{net/mpi_io.c}\\
+Dương Đình Phong      & 7--8   & Sync modes (SKIP/FULL/DELTA) \& hashing & \code{algo/hash.c}\\
+Đặng Gia Phúc         & 9--10  & Sliding window example \& safe file commit & \code{algo/delta.c}\\
+Nguyễn Minh Quang     & 11--12 & C code highlights, CLI \& 11 tests & \code{fs/files.c}\\
+Nguyễn Tiến Đạt       & 13--14 & Benchmark results, limits \& wrap-up & \code{tests/}\\
+\bottomrule
+\end{tabularx}
+\takeaway{Every member can explain the full flow end-to-end for random Q\&A.}
+\end{frame}
+
+% ============================================================
+% SLIDE 3: THE PROBLEM
+% ============================================================
+\begin{frame}{The Problem: Why Not Copy the Whole File?}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\card[SoftCoral]{Naive Full Copy}{%
+  \small
+  Suppose you add \textbf{4 bytes} to the start of a \textbf{1~MiB} file.\\[6pt]
+  A simple copy resends all \textbf{1,048,580 bytes}, even though the other computer already has 99.99\% of the data.\\[6pt]
+  \color{Coral}\textbf{Result:} Wastes network bandwidth on every small edit.
+}
+\column{.48\textwidth}
+\card[SoftTeal]{Our Approach (\texttt{mpi-rsync})}{%
+  \small
+  The receiver sends short \textbf{block fingerprints} of its old file.\\[6pt]
+  The sender compares them, then sends only the \textbf{new bytes} plus \textbf{block numbers} to reuse.\\[6pt]
+  \color{Teal}\textbf{Result:} Cuts network data by \textbf{93--98\%} for small edits.
+}
+\end{columns}
+\takeaway{Goal: keep one file or a full directory identical across nodes while sending far fewer bytes.}
+\end{frame}
+
+% ============================================================
+% SLIDE 4: WHY MPI?
+% ============================================================
+\begin{frame}{Why Use MPI for Communication?}
+\small
+In Distributed Systems, we have three common ways to send data between machines:
+\vspace{2.5mm}
+
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Tool} & \textbf{How it talks} & \textbf{Impact on our project}\\
+\midrule
+TCP Socket & Raw byte stream & Must manually split messages, manage sockets, and handle multiple receivers.\\
+RPC & Remote function calls & Clean for small requests, but streaming large files needs extra work.\\
+\textbf{\color{Teal}MPI} & \textbf{Ranked peers + tags + broadcast} & Tags separate metadata, signatures, and file data. \code{MPI_Bcast} sends the file list once.\\
+\bottomrule
+\end{tabularx}
+\takeaway{MPI fits a known group of nodes cleanly, though it does not add automatic WAN failover.}
+\end{frame}
+
+% ============================================================
+% SLIDE 5: ARCHITECTURE & MODULES
+% ============================================================
+\begin{frame}{System Overview \& Clean Module Layout}
+\centering
+\begin{tikzpicture}[x=1cm,y=0.9cm]
+  \node[nodebox,text width=3.9cm,inner sep=5pt] (s) at (0,0) {\textbf{Rank 0 (Sender)}\\Reads source folder\\Encodes diffs};
+  \node[nodebox,text width=3.9cm,inner sep=5pt] (r1) at (7.4,1.02) {\textbf{Rank 1 (Receiver)}\\Compares its old copy\\Rebuilds \& saves};
+  \node[nodebox,text width=3.9cm,inner sep=5pt] (rn) at (7.4,-1.02) {\textbf{Rank $N-1$ (Receiver)}\\Has its own old copy\\Independent target};
+  \draw[arrow,<->] (s.east) -- node[above,sloped,font=\scriptsize\color{Muted}]{MPI messages} (r1.west);
+  \draw[arrow,<->] (s.east) -- node[below,sloped,font=\scriptsize\color{Muted}]{MPI messages} (rn.west);
+\end{tikzpicture}
+
+\vspace{2mm}
+\begin{columns}[T,onlytextwidth]
+\column{.24\textwidth}
+\card{\texttt{source/app/}}{\scriptsize CLI, MPI startup, sync flow (\code{main.c}, \code{sync.c})}
+\column{.24\textwidth}
+\card{\texttt{source/algo/}}{\scriptsize Rolling hash, SHA-256, delta (\code{hash.c}, \code{delta.c})}
+\column{.24\textwidth}
+\card{\texttt{source/net/}}{\scriptsize Chunked MPI send/recv (\code{mpi_io.c})}
+\column{.24\textwidth}
+\card{\texttt{source/fs/}}{\scriptsize Folder scan, temp files, rename (\code{files.c})}
+\end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 6: 4-STEP PROTOCOL
+% ============================================================
+\begin{frame}{How Sync Works: 4 Simple Steps}
+\begin{columns}[c,onlytextwidth]
+\column{.63\textwidth}
+\centering
+\begin{tikzpicture}[x=0.95cm,y=0.72cm,font=\small]
+  \node[fill=Navy,text=white,rounded corners=3pt,inner xsep=9pt,inner ysep=3.5pt] at (0,0.4) {\textbf{Rank 0 (Sender)}};
+  \node[fill=Teal,text=white,rounded corners=3pt,inner xsep=9pt,inner ysep=3.5pt] at (6.2,0.4) {\textbf{Receiver}};
+  \draw[dashed,Border,thick] (0,-0.1)--(0,-4.9) (6.2,-0.1)--(6.2,-4.9);
+
+  \draw[arrow] (0,-0.65) -- node[above,font=\footnotesize]{\textbf{1.} Broadcast config + sorted file list} (6.2,-0.65);
+  \draw[tarrow] (6.2,-1.6) -- node[above,font=\footnotesize]{\textbf{2.} Decision: SKIP / FULL / DELTA} (0,-1.6);
+  \draw[tarrow] (6.2,-2.35) -- node[above,font=\footnotesize\color{Teal}]{Block signatures (only if DELTA)} (0,-2.35);
+  \draw[arrow] (0,-3.3) -- node[above,font=\footnotesize]{\textbf{3.} Full bytes \emph{or} delta instructions} (6.2,-3.3);
+  \draw[tarrow] (6.2,-4.2) -- node[above,font=\footnotesize]{\textbf{4.} SHA-256 check OK + final stats} (0,-4.2);
+\end{tikzpicture}
+\column{.34\textwidth}
+\card{MPI Message Tags}{%
+  \scriptsize
+  \begin{tabular}{@{}rl@{}}
+  10 & \code{TAG_CONFIG}\\
+  20 & \code{TAG_MANIFEST}\\
+  30 & \code{TAG_DECISION}\\
+  40 & \code{TAG_SIGNATURES}\\
+  50 & \code{TAG_FULL_DATA}\\
+  60 & \code{TAG_DELTA_DATA}\\
+  70 & \code{TAG_VERIFY}\\
+  80 & \code{TAG_STATS}\\
+  \end{tabular}
+}
+\end{columns}
+\takeaway{Both sides follow the exact same order and tags, so messages never mix up or deadlock.}
+\end{frame}
+
+% ============================================================
+% SLIDE 7: RECEIVER DECISION LOGIC
+% ============================================================
+\begin{frame}{Smart Decision: SKIP, FULL, or DELTA?}
+\small
+For each file in the list, the receiver checks its own local copy first:
+\vspace{2.5mm}
+
+\begin{columns}[T,onlytextwidth]
+\column{.31\textwidth}
+\card[SoftTeal]{1. SKIP}{%
+  \footnotesize
+  \textbf{When?}\\
+  Same size and timestamp (or same SHA-256 with \code{--checksum}).\\[4pt]
+  \textbf{Action:}\\
+  Send \textbf{0 file bytes}. Update permissions if needed.
+}
+\column{.31\textwidth}
+\card[SoftAmber]{2. FULL COPY}{%
+  \footnotesize
+  \textbf{When?}\\
+  Missing file, tiny file ($< 2$ blocks), or \code{--full-only}.\\[4pt]
+  \textbf{Action:}\\
+  Stream the whole file in 64~KiB chunks.
+}
+\column{.31\textwidth}
+\card[BgCard]{3. DELTA SYNC}{%
+  \footnotesize
+  \textbf{When?}\\
+  Old file exists and is big enough to reuse blocks.\\[4pt]
+  \textbf{Action:}\\
+  Send block signatures, get only diffs, rebuild locally.
+}
+\end{columns}
+\takeaway{Each receiver decides independently --- Rank 1 can do FULL while Rank 2 does DELTA.}
+\end{frame}
+
+% ============================================================
+% SLIDE 8: DELTA ALGORITHM
+% ============================================================
+\begin{frame}{Inside Delta Sync: Two-Level Checksum}
+\begin{columns}[T,onlytextwidth]
+\column{.52\textwidth}
+\footnotesize
+\textbf{\color{Teal}Step 1 --- Receiver signs old file}\\
+Split old file into 4~KiB blocks; compute 2 hashes per block:
+\begin{itemize}\setlength\itemsep{0.5pt}\setlength\topsep{2pt}
+  \item Fast 32-bit \textbf{rolling checksum}
+  \item Strong 32-byte \textbf{SHA-256 hash}
+\end{itemize}
+\vspace{1.5mm}
+\textbf{\color{Teal}Step 2 --- Sender slides a window}\\
+Slide 1 byte at a time across the new file:
+\begin{itemize}\setlength\itemsep{0.5pt}\setlength\topsep{2pt}
+  \item \textbf{Weak hit?} Double-check with SHA-256.
+  \item \textbf{Match:} Send \code{MATCH(index)}, jump 1 block.
+  \item \textbf{Miss:} Buffer 1 raw byte (\code{LITERAL}), slide 1 byte.
+\end{itemize}
+\column{.45\textwidth}
+\card[SoftTeal]{Why Rolling Checksum is Fast}{%
+  \footnotesize
+  Shift 1 byte ($x_{\text{out}}$ leaves, $x_{\text{in}}$ enters):
+  \vspace{-2mm}
+  \begin{align*}
+    a' &= (a - x_{\text{out}} + x_{\text{in}}) \bmod 2^{16}\\
+    b' &= (b - L \cdot x_{\text{out}} + a') \bmod 2^{16}
+  \end{align*}
+  \vspace{-3mm}\\
+  Only \textbf{$O(1)$ time} --- a few additions, regardless of block size!
+}
+\end{columns}
+\takeaway{Fast weak hash filters candidates in $O(1)$; SHA-256 guarantees zero false matches.}
+\end{frame}
+
+% ============================================================
+% SLIDE 9: VISUAL SLIDING WINDOW EXAMPLE
+% ============================================================
+\begin{frame}{Visual Example: Adding Bytes at the Start}
+\small
+Example with a tiny 4-byte block size (real default is 4,096 bytes):
+\vspace{2mm}
+
+\centering
+\begin{tikzpicture}[x=0.86cm,y=0.88cm,font=\ttfamily\normalsize]
+  \node[anchor=east,font=\small\bfseries,color=Navy] at (-0.4,0.35) {Old file (Receiver)};
+  \node[anchor=east,font=\small\bfseries,color=Navy] at (-0.4,-0.95) {New file (Sender)};
+
+  \foreach \i/\v in {0/A,1/B,2/C,3/D}{
+    \draw[fill=SoftTeal,draw=Teal,thick] (\i,0) rectangle ++(1,0.72);
+    \node[color=Navy] at (\i+0.5,0.36) {\v};
+  }
+  \foreach \i/\v in {4/E,5/F,6/G,7/H}{
+    \draw[fill=BgCard,draw=Navy,thick] (\i,0) rectangle ++(1,0.72);
+    \node[color=Navy] at (\i+0.5,0.36) {\v};
+  }
+  \node[font=\scriptsize\bfseries,color=Teal] at (2,1.0) {Block 0};
+  \node[font=\scriptsize\bfseries,color=Navy] at (6,1.0) {Block 1};
+
+  \foreach \i/\v in {0/x,1/y}{
+    \draw[fill=SoftAmber,draw=Amber,thick] (\i,-1.28) rectangle ++(1,0.72);
+    \node[color=Amber] at (\i+0.5,-0.92) {\textbf{\v}};
+  }
+  \foreach \i/\v in {2/A,3/B,4/C,5/D}{
+    \draw[fill=SoftTeal,draw=Teal,thick] (\i,-1.28) rectangle ++(1,0.72);
+    \node[color=Navy] at (\i+0.5,-0.92) {\v};
+  }
+  \foreach \i/\v in {6/E,7/F,8/G,9/H}{
+    \draw[fill=BgCard,draw=Navy,thick] (\i,-1.28) rectangle ++(1,0.72);
+    \node[color=Navy] at (\i+0.5,-0.92) {\v};
+  }
+
+  \draw[very thick,Amber] (0,-1.48) -- (2,-1.48);
+  \node[font=\footnotesize\bfseries,color=Amber] at (1,-1.84) {LITERAL "xy"};
+
+  \draw[very thick,Teal] (2,-1.48) -- (6,-1.48);
+  \node[font=\footnotesize\bfseries,color=Teal] at (4,-1.84) {MATCH 0};
+
+  \draw[very thick,Navy] (6,-1.48) -- (10,-1.48);
+  \node[font=\footnotesize\bfseries,color=Navy] at (8,-1.84) {MATCH 1};
+\end{tikzpicture}
+
+\vspace{2mm}
+\footnotesize
+Windows \code{xyAB} and \code{yABC} miss. At offset 2, \code{ABCD} matches \textbf{Block 0}, then jumps straight to \code{EFGH} (\textbf{Block 1}).
+\takeaway{Even when every byte shifts forward, sliding by 1 byte recovers 100\% of unchanged blocks.}
+\end{frame}
+
+% ============================================================
+% SLIDE 10: SAFETY & ATOMIC COMMIT
+% ============================================================
+\begin{frame}{Keeping Destination Files Safe (Atomic Commit)}
+\centering
+\begin{tikzpicture}[node distance=4mm,font=\footnotesize]
+  \node[nodebox,text width=2.6cm,inner sep=5pt] (a) {\textbf{1. Temp File}\\Unique file via \code{mkstemp()}};
+  \node[nodebox,right=of a,text width=2.6cm,inner sep=5pt] (b) {\textbf{2. Write \& Flush}\\Rebuild bytes + \code{fsync()}};
+  \node[nodebox,right=of b,text width=2.6cm,inner sep=5pt] (c) {\textbf{3. Verify}\\Compare full \code{SHA-256}};
+  \node[nodebox,fill=Navy!10,draw=Navy,right=of c,text width=2.6cm,inner sep=5pt] (d) {\textbf{4. Publish}\\Set mode/mtime + \code{rename()}};
+  \draw[arrow] (a)--(b);
+  \draw[arrow] (b)--(c);
+  \draw[arrow] (c)--(d);
+\end{tikzpicture}
+
+\vspace{4mm}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\card[SoftTeal]{What This Protects}{%
+  \footnotesize
+  \begin{itemize}\setlength\itemsep{2pt}
+    \item Readers never see a half-written file.
+    \item If SHA-256 fails, temp file is deleted and the old copy stays untouched.
+    \item Conflicting folders are only removed with \code{--delete} \emph{after} verification.
+  \end{itemize}
+}
+\column{.48\textwidth}
+\card[SoftAmber]{Honest Boundaries}{%
+  \footnotesize
+  \begin{itemize}\setlength\itemsep{2pt}
+    \item \code{rename()} is atomic per file, not across an entire folder at once.
+    \item A dead MPI rank stops the job (fail-stop); recovery is a re-run (done files skip).
+  \end{itemize}
+}
+\end{columns}
+\end{frame}
+
+% ============================================================
+% SLIDE 11: C CODE HIGHLIGHTS
+% ============================================================
+\begin{frame}[fragile]{Inside the C Code}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+{\small\color{Teal}\textbf{1. Fast 1-byte slide}} \footnotesize(\code{algo/hash.c})
+\begin{lstlisting}
+void rolling_slide(RollingChecksum *rc,
+                   uint8_t out_byte,
+                   uint8_t in_byte)
+{
+  /* uint16_t wraps mod 65536 */
+  rc->a = (uint16_t)((uint32_t)rc->a
+          - out_byte + in_byte);
+  rc->b = (uint16_t)((uint32_t)rc->b
+          - rc->window_len * out_byte
+          + rc->a);
+}
+\end{lstlisting}
+\column{.48\textwidth}
+{\small\color{Teal}\textbf{2. Verify before replacing}} \footnotesize(\code{app/sync.c})
+\begin{lstlisting}
+verified = (memcmp(digest, entry->sha256,
+                   sizeof digest) == 0);
+send_word(c, verified, TAG_VERIFY);
+if (!verified) {
+  ++stats->verify_errors;
+  unlink(tmp);   /* keep old file safe */
+  return;
+}
+fs_atomic_commit(tmp, dst, entry->mode,
+                 entry->mtime_sec);
+\end{lstlisting}
+\end{columns}
+\takeaway{Zero external crypto libraries (built-in SHA-256) and constant RAM via streaming reads.}
+\end{frame}
+
+% ============================================================
+% SLIDE 12: DEMO & TESTS
+% ============================================================
+\begin{frame}[fragile]{Live Demo \& 11 Automated Tests}
+\begin{lstlisting}[language={}]
+cd source && make && make test-mpi            # Build + run unit & 11 MPI tests
+mpirun -np 2 ./bin/mpi_rsync -v src/ dst/     # Sync between 2 nodes
+mpirun -np 3 ./bin/mpi_rsync src/ /tmp/dst_%r # Fan-out to dst_1 and dst_2
+\end{lstlisting}
+\vspace{1.5mm}
+
+\footnotesize\textbf{\color{Navy}All 11 End-to-End Scenarios Pass (Open MPI 5.0.11 \& Mock MPI):}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\begin{itemize}\setlength\itemsep{1pt}\setlength\parskip{0pt}
+  \item[1.] Single file copy
+  \item[2.] Nested folders + preserve permissions
+  \item[3.] Re-run same folder $\to$ all \textbf{SKIP}
+  \item[4.] 1\% middle edit $\to$ \textbf{DELTA} ($>$90\% saved)
+  \item[5.] 200~B prepended $\to$ shifted match works
+  \item[6.] \code{--delete} cleans up extra files
+\end{itemize}
+\column{.48\textwidth}
+\begin{itemize}\setlength\itemsep{1pt}\setlength\parskip{0pt}
+  \item[7.] 3 ranks with \code{--dry-run} (no writes)
+  \item[8.] 3 ranks live: Rank 1 FULL, Rank 2 DELTA
+  \item[9.] 300~kB prepend (larger than buffer)
+  \item[10.] File/folder conflict refused w/o \code{--delete}
+  \item[11.] Symlinks skipped safely with warning
+\end{itemize}
+\end{columns}
+\takeaway{Every test verifies output byte-for-byte with \code{cmp} or \code{diff -r}.}
+\end{frame}
+
+% ============================================================
+% SLIDE 13: BENCHMARK RESULTS
+% ============================================================
+\begin{frame}{Benchmark: Full Copy vs Delta Sync}
+\footnotesize
+Measured with \code{source/tests/bench.sh} (Open MPI 5.0.11, 2 ranks on one laptop, 4~KiB blocks, median of 5 runs):
+\vspace{2mm}
+
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}l@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+\textbf{File Size} & \textbf{Edit} & \textbf{Full Copy} & \textbf{Delta Sync} & \textbf{Bytes Saved} & \textbf{Full Time} & \textbf{Delta Time}\\
+\midrule
+1 MiB  & 1\% & 1,049,184 B  & 30,292 B    & \textbf{\color{Teal}97.11\%} & 14.4 ms  & 22.1 ms\\
+4 MiB  & 1\% & 4,194,912 B  & 102,932 B   & \textbf{\color{Teal}97.55\%} & 37.8 ms  & 72.4 ms\\
+8 MiB  & 1\% & 8,389,216 B  & 197,068 B   & \textbf{\color{Teal}97.65\%} & 72.6 ms  & 141.0 ms\\
+8 MiB  & 5\% & 8,389,216 B  & 532,324 B   & \textbf{\color{Teal}93.65\%} & 72.7 ms  & 147.0 ms\\
+32 MiB & 1\% & 33,555,040 B & 761,868 B   & \textbf{\color{Teal}97.73\%} & 281.6 ms & 569.2 ms\\
+32 MiB & 5\% & 33,555,040 B & 2,102,892 B & \textbf{\color{Teal}93.73\%} & 281.3 ms & 607.2 ms\\
+\bottomrule
+\end{tabularx}
+
+\vspace{3mm}
+\footnotesize
+\textbf{Why is Delta slower on 1 laptop?} Local RAM transfers at GB/s, so extra hashing CPU time stands out.\\
+\textbf{Over a real 100~Mbit/s link (estimate):} Full 33.6~MB takes $\approx$2.7~s vs only $\approx$0.06~s for 0.76~MB!
+\end{frame}
+
+% ============================================================
+% SLIDE 14: CONCLUSION & Q&A
+% ============================================================
+\begin{frame}{Limitations, Future Work \& Q\&A}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\card[SoftAmber]{Current Limitations}{%
+  \small
+  \begin{itemize}
+    \item Receivers are served one by one (linear time in $N$).
+    \item Raw struct transfer assumes same CPU architecture on nodes.
+    \item Tested on 1 laptop (shared memory), not 2 physical hosts yet.
+  \end{itemize}
+}
+\column{.48\textwidth}
+\card[SoftTeal]{Future Improvements}{%
+  \small
+  \begin{itemize}
+    \item Serve multiple receivers in parallel (\code{MPI_Isend} / \code{MPI_Irecv}).
+    \item Use MPI derived datatypes for mixed hardware.
+    \item Run benchmarks across a real two-machine LAN cluster.
+  \end{itemize}
+}
+\end{columns}
+
+\vfill
+\centering
+{\color{Navy}\Huge\bfseries Thank You --- Questions?\par}
+\vspace{2mm}
+{\small\color{Muted} \texttt{mpi-rsync} \enspace$\cdot$\enspace Inspired by \url{https://rsync.samba.org/} \enspace$\cdot$\enspace USTH ICT Group (Topic 7)}
+\end{frame}
+
+\end{document}
