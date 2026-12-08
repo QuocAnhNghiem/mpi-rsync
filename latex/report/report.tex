@@ -1,524 +1,387 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[10.5pt,a4paper]{article}
 
 \usepackage{fontspec}
-\setmainfont{Liberation Serif}
-\setsansfont{Noto Sans}
-\setmonofont{Inconsolata}[Scale=0.92]
-\usepackage[margin=23mm,headheight=15pt]{geometry}
-\usepackage{amsmath,amssymb,booktabs,listings,xcolor,hyperref,tikz,fancyhdr,enumitem,float}
+\setmainfont{Lato}
+\setsansfont{Lato}
+\newfontfamily\headingfont{Liberation Serif}
+\setmonofont{Noto Sans Mono}[Scale=0.84]
+
+\usepackage[margin=18mm,top=20mm,bottom=19mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,listings,xcolor,colortbl,graphicx,tikz,fancyhdr,enumitem,float,titlesec,microtype,hyperref}
+\usepackage[most]{tcolorbox}
 \usetikzlibrary{arrows.meta,positioning}
 
-\definecolor{ink}{HTML}{18354A}
-\definecolor{accent}{HTML}{12645F}
-\definecolor{pale}{HTML}{EDF5F4}
-\definecolor{papergray}{HTML}{F4F5F6}
-\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent,
-  pdftitle={File Synchronization Software over MPI},
-  pdfsubject={USTH Distributed Systems Midterm Project, Topic 7}}
+% ---- Unified Editorial Palette (Cobalt / Teal / Terracotta / Ivory) ----
+\definecolor{ink}{HTML}{171A1F}
+\definecolor{muted}{HTML}{57606D}
+\definecolor{rulegray}{HTML}{D8D3C6}
+\definecolor{ivory}{HTML}{F9F7F2}
+\definecolor{stone}{HTML}{F2EFE7}
+\definecolor{cobalt}{HTML}{1E4D8C}
+\definecolor{cobaltbg}{HTML}{EBF1F8}
+\definecolor{tealaccent}{HTML}{0F6E66}
+\definecolor{tealbg}{HTML}{E8F4F2}
+\definecolor{terra}{HTML}{B85A2A}
+\definecolor{terrabg}{HTML}{FAEEE7}
+
+\hypersetup{
+  colorlinks=true,linkcolor=cobalt,urlcolor=tealaccent,citecolor=tealaccent,
+  pdftitle={File Synchronization Software over MPI (mpi-rsync)},
+  pdfsubject={USTH Distributed Systems Midterm Project — Topic 7}
+}
+
+% ---- Clean Typography & Section Styling ----
+\titleformat{\section}{\headingfont\Large\bfseries\color{cobalt}}{\thesection}{0.6em}{}[\vspace{2pt}{\color{tealaccent}\rule{\linewidth}{0.9pt}}]
+\titlespacing*{\section}{0pt}{11pt}{6pt}
+\titleformat{\subsection}{\sffamily\normalsize\bfseries\color{ink}}{\thesubsection}{0.55em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small USTH \enspace$\cdot$\enspace Distributed Systems}
-\fancyhead[R]{\small Topic 7 \enspace$\cdot$\enspace \texttt{mpi-rsync}}
-\fancyfoot[C]{\small\thepage}
+\fancyhead[L]{\footnotesize\color{muted} USTH ICT \enspace$\cdot$\enspace Distributed Systems Midterm}
+\fancyhead[R]{\footnotesize\color{cobalt}\bfseries Topic 7 \enspace$\cdot$\enspace \texttt{mpi-rsync}}
+\fancyfoot[C]{\footnotesize\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt}
+\setlength{\parskip}{4.5pt}
 \setlength{\emergencystretch}{2em}
-\setlist{leftmargin=*,itemsep=2pt,topsep=3pt}
-\renewcommand{\arraystretch}{1.16}
+\setlist{leftmargin=1.4em,itemsep=2pt,topsep=2pt,parsep=1pt}
+\renewcommand{\arraystretch}{1.18}
+
 \newcommand{\id}[1]{\texttt{\detokenize{#1}}}
 \newcommand{\project}{\texttt{mpi-rsync}}
-% ---- Team (6 members, Topic 7)
+\newcommand{\pill}[3][cobaltbg]{\tcbox[on line,boxsep=1.8pt,left=4pt,right=4pt,top=1.2pt,bottom=1.2pt,colback=#1,colframe=#2,boxrule=0.5pt,arc=2pt]{\scriptsize\bfseries\color{#2}#3}}
+
+% ---- Team (6 members, Topic 7) ----
 \newcommand{\memberOne}{Nghiêm Trọng Quốc Anh}   \newcommand{\idOne}{23BA14004}
 \newcommand{\memberTwo}{Nguyễn Trung Hiếu}       \newcommand{\idTwo}{22BA13138}
 \newcommand{\memberThree}{Dương Đình Phong}      \newcommand{\idThree}{23BA14228}
 \newcommand{\memberFour}{Đặng Gia Phúc}          \newcommand{\idFour}{23BA14231}
 \newcommand{\memberFive}{Nguyễn Minh Quang}      \newcommand{\idFive}{23BA14243}
 \newcommand{\memberSix}{Nguyễn Tiến Đạt}         \newcommand{\idSix}{22BA13066}
-\lstset{basicstyle=\small\ttfamily,keywordstyle=\color{ink}\bfseries,
-  commentstyle=\color{accent},backgroundcolor=\color{papergray},
-  frame=single,rulecolor=\color{black!20},columns=fullflexible,
-  keepspaces=true,showstringspaces=false,breaklines=true,
-  xleftmargin=3pt,xrightmargin=3pt,aboveskip=5pt,belowskip=5pt}
-\tikzset{boxnode/.style={draw=accent,rounded corners=2pt,fill=pale,
-  align=center,inner sep=6pt},msg/.style={-{Stealth[length=2mm]},draw=ink},
-  lab/.style={midway,above,font=\footnotesize,inner sep=1.5pt}}
+
+\lstset{
+  language=C,
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\color{cobalt}\bfseries,
+  commentstyle=\color{tealaccent}\itshape,
+  stringstyle=\color{terra},
+  backgroundcolor=\color{ivory},
+  frame=single,
+  rulecolor=\color{rulegray},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  xleftmargin=2pt,xrightmargin=2pt,aboveskip=4pt,belowskip=4pt
+}
+
+\tcbset{
+  card/.style={enhanced,colback=#1,colframe=rulegray,boxrule=0.6pt,arc=3pt,left=8pt,right=8pt,top=6pt,bottom=6pt},
+  callout/.style 2 args={enhanced,colback=#1,colframe=#2,leftrule=2.5pt,rightrule=0.5pt,toprule=0.5pt,bottomrule=0.5pt,arc=3pt,left=8pt,right=8pt,top=5pt,bottom=5pt}
+}
+
+\tikzset{
+  boxnode/.style={draw=tealaccent,thick,rounded corners=3pt,fill=tealbg,align=center,inner sep=5pt,font=\footnotesize},
+  srcnode/.style={draw=cobalt,thick,rounded corners=3pt,fill=cobaltbg,align=center,inner sep=5pt,font=\footnotesize},
+  msg/.style={-{Stealth[length=2mm]},thick,draw=cobalt},
+  rmsg/.style={-{Stealth[length=2mm]},thick,draw=tealaccent},
+  tmsg/.style={-{Stealth[length=2mm]},thick,draw=terra},
+  lab/.style={midway,above,font=\scriptsize,inner sep=1.5pt,fill=white}
+}
 
 \begin{document}
 
+% ============================================================================
+% COVER PAGE
+% ============================================================================
 \begin{titlepage}
 \thispagestyle{empty}
-{\large\bfseries University of Science and Technology of Hanoi (USTH)}\\
-{\large ICT Department}
-\vspace{22mm}
 
-{\large\color{accent}\bfseries Distributed Systems Midterm Project}
+{\color{cobalt}\rule{\linewidth}{2.2pt}}
+\vspace{3mm}
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+{\large\bfseries University of Science and Technology of Hanoi (USTH)} &
+\pill[stone]{cobalt}{TOPIC 7} \\
+{\normalsize\color{muted} Department of Information and Communication Technology} &
+{\small\color{muted} Distributed Systems Midterm}
+\end{tabular*}
 
-\vspace{4mm}
-{\color{ink}\Huge\bfseries Topic 7\\[3mm]
-File Synchronization\\[2mm] Software over MPI\par}
+\vspace{12mm}
+\pill[cobaltbg]{cobalt}{C99 \enspace+\enspace OPEN MPI 5.0.11} \enspace
+\pill[tealbg]{tealaccent}{RSYNC DELTA TRANSFER} \enspace
+\pill[terrabg]{terra}{ATOMIC COMMIT}
+
 \vspace{5mm}
-{\LARGE\ttfamily mpi-rsync\par}
+{\headingfont\fontsize{28}{32}\selectfont\bfseries\color{ink}
+File Synchronization Software over MPI\par}
+\vspace{3mm}
+{\Large\ttfamily\color{tealaccent} mpi-rsync\par}
+\vspace{3mm}
+{\large\color{muted} A concise one-way file and directory synchronizer in pure C99 over MPI --- cutting payload by 93--98\% with $O(1)$ rolling checksums, SHA-256 checks, and atomic file swap.\par}
+
+\vspace{6mm}
+\begin{tcolorbox}[card=ivory]
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}l@{}}
+\textbf{Course:} Distributed Systems (Midterm Project) & \textbf{Lecturer:} Trần Giang Sơn \\
+\textbf{Design Reference:} \texttt{rsync.samba.org} & \textbf{Build:} \id{mpicc -std=c99 -Wall -Wextra -Werror} (0 warnings) \\
+\textbf{Verified Savings:} \textbf{93.2\%--97.7\%} bytes saved (1--32 MiB) & \textbf{Verification:} \textbf{11/11} E2E scenarios + unit tests pass
+\end{tabular*}
+\end{tcolorbox}
+
 \vspace{4mm}
-{\large A one-way file synchronizer in C inspired by \texttt{rsync}\par}
-\vspace{9mm}
-{\large Lecturer: Trần Giang Sơn}
+\begin{tcolorbox}[callout={cobaltbg}{cobalt},title={\small\bfseries Executive Summary},coltitle=cobalt,attach title to upper={\ ---\ }]
+Sending a whole file after a small change wastes network bandwidth.
+In \project{}, Rank~0 (Sender) pushes updates to $N-1$ independent Receivers (Ranks $1\ldots N-1$).
+Each receiver inspects its local copy per file and chooses \id{SKIP} (already identical), \id{FULL} (new or tiny file), or \id{DELTA} (reuses 4~KiB blocks from the old file).
+A fast 32-bit rolling checksum detects matching blocks even after insertions shift offsets; built-in FIPS~180-4 SHA-256 verifies matches and final file integrity; \id{mkstemp()} + \id{fsync()} + atomic \id{rename()} guarantee readers never see half-written files.
+\end{tcolorbox}
 
 \vfill
-\textbf{Project team (6 members)}\par
-\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}ll@{}}
+\textbf{\color{cobalt}Project Team (6 Members --- Topic 7)}\\[3pt]
+\small
+\begin{tabular*}{\linewidth}{@{}rl@{\extracolsep{\fill}}ll@{}}
 \toprule
-\# & Full name & Student ID\\
+\# & Full Name & Student ID & Primary Module / Focus\\
 \midrule
-1 & \memberOne{} (Leader) & \idOne\\[3pt]
-2 & \memberTwo & \idTwo\\[3pt]
-3 & \memberThree & \idThree\\[3pt]
-4 & \memberFour & \idFour\\[3pt]
-5 & \memberFive & \idFive\\[3pt]
-6 & \memberSix & \idSix\\
+1 & \memberOne{} \textbf{(Leader)} & \idOne & \id{app/main.c}, \id{protocol.h} (Design, CLI, MPI vs Sockets/RPC)\\
+2 & \memberTwo & \idTwo & \id{net/mpi_io.c}, \id{app/sync.c} (4-phase protocol, tags, barriers)\\
+3 & \memberThree & \idThree & \id{algo/hash.c} ($O(1)$ rolling Adler-32 \& built-in SHA-256)\\
+4 & \memberFour & \idFour & \id{algo/delta.c} (Sliding-window delta encoder \& rebuild)\\
+5 & \memberFive & \idFive & \id{fs/files.c} (Manifest walk, \id{mkstemp}, atomic \id{rename}, \id{--delete})\\
+6 & \memberSix & \idSix & \id{tests/}, Docker (11 E2E scenarios, byte budget, benchmarks)\\
 \bottomrule
 \end{tabular*}
-\vspace{14mm}
+\vspace{4mm}
 \end{titlepage}
 
-\begin{abstract}
-A small edit can make a large file appear out of date even when most of
-its bytes already exist at the destination. This project uses MPI to
-coordinate a one-way copy from one source to one or more destinations.
-Each receiver chooses between skipping a file, accepting a full stream,
-and describing reusable blocks to the sender. A rolling checksum locates
-candidate blocks, SHA-256 confirms matches, and the receiver verifies
-the reconstructed file before publishing it with an atomic rename.
-The implementation passes eleven integration scenarios under both a
-mock MPI harness and Open~MPI~5.0.11. Measured on 1--32~MiB files with
-1\% and 5\% edits, delta transfer cuts MPI payload by 93.2--97.7\%,
-and every byte of that payload is accounted for analytically.
-\end{abstract}
+% ============================================================================
+% SECTION 1
+% ============================================================================
+\section{Problem, Scope \& Transport Choice}
 
-\section{Introduction}
+\subsection{Why Full Copy Wastes Bandwidth}
+Consider a large file on Sender (Rank~0) and an older replica on Receiver (Rank~1).
+If just \textbf{4 bytes} are inserted at the start of a 1~MiB file, every remaining byte shifts forward:
+\begin{itemize}
+  \item \textbf{Naive full copy:} Resends all \textbf{1,048,580 bytes}, even though 99.99\% already sits on the receiver.
+  \item \textbf{\project{} delta sync:} The receiver splits its old file into \textbf{4~KiB} blocks ($B=4096$) and sends short 44-byte fingerprints (\id{BlockSig}) to Rank~0. Rank~0 finds reused blocks --- even when shifted --- and streams only the new bytes plus block indices, cutting MPI payload by \textbf{93--98\%}.
+\end{itemize}
 
-\subsection{Problem statement}
-Suppose a teaching cluster holds a reference dataset on node~0 and an
-older copy on node~1. After one record changes, the two files may still
-have the same length. After one record is inserted, identical data may
-begin at different offsets. A synchronizer must decide which files
-require attention, identify bytes the receiver can reuse, and ensure
-that a reader cannot open a partly reconstructed replacement.
+\subsection{Project Scope}
+Rank~0 holds the authoritative input and synchronizes either a single file or a nested directory tree \textbf{one way} to $N-1$ receivers ($N \geq 2$).
+The implementation runs in pure C99 over MPI with no external crypto libraries, preserves standard permission bits (\id{0777}) and modification timestamps (\id{mtime_sec}), and supports flags \id{-b N} (block size 256--65,536~B), \id{--checksum}, \id{--full-only}, \id{--delete}, \id{--dry-run}, \id{-v}, plus the multi-rank template \id{\%r} (e.g.\ \id{/tmp/dst_\%r}). Symbolic links, FIFOs, and device files are skipped safely with a warning.
 
-\subsection{Motivation}
-The central idea of \texttt{rsync} is to search the new file using a
-compact description of the old one \cite{tridgell}. The destination
-can describe a block without sending its contents. The source can then
-refer to that block by index. This trades local reads, hashing, and
-control messages for a reduction in file data sent over the link.
-MPI makes these costs visible through explicit ranks, messages, and
-synchronization points \cite{mpi}.
-
-\subsection{Project scope}
-Rank~0 owns the authoritative input. It can supply a single file or a
-recursive directory tree to $N-1$ independently updated destinations,
-where $N\geq2$. The default demonstration uses two ranks. The project
-covers regular files, directories, permissions, modification times,
-optional removal of extra destination entries, and a dry run. Symbolic links, FIFOs and devices are skipped with a warning (as
-\texttt{rsync} does without \texttt{-l}/\texttt{-D}). It
-assumes a stable source and an unchanged local basis file during a
-transfer. Concurrent editing, conflict resolution, and snapshots of
-an entire directory tree fall outside the midterm scope.
-
-\newpage
-\section{Background \& Theoretical Foundations}
-
-\subsection{Distributed systems principles}
-The course concepts appear at specific points in the design
-\cite{tanenbaum,usth}. \emph{Communication} crosses a process boundary
-through MPI messages. \emph{Naming} uses manifest paths relative to
-each root, allowing different absolute paths on different machines.
-\emph{Coordination} uses a receiver decision for each file and a
-collective barrier at completion. \emph{Consistency} has a local,
-per-file publication point. \emph{Scalability} follows from independent
-receiver decisions, although rank~0 still serves every file stream.
-\emph{Partial failure} matters because one receiver can publish a file
-before another receiver encounters a disk error.
+\subsection{Mapping to Distributed Systems \& Choice of MPI}
+Classical distributed systems concepts map cleanly onto the implementation: \textbf{Communication} via typed MPI messages, \textbf{Naming} via sorted paths relative to each root, \textbf{Coordination} via per-file receiver decisions and a global barrier, and \textbf{Consistency} via local per-file atomic commits. Table~\ref{tab:transport} explains why MPI fits better than raw sockets or RPC.
 
 \begin{table}[H]\centering\small
-\caption{Communication choices for the same synchronization task.}
-\begin{tabular}{@{}p{22mm}p{49mm}p{76mm}@{}}
+\caption{Comparison of message transport options for Topic 7.}
+\label{tab:transport}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
 \toprule
-Interface & Application addresses & Consequence for this project\\
+Transport & Mechanism & Fit for \project{}\\
 \midrule
-MPI & Rank in a communicator, plus a message tag &
-Messages retain boundaries. Collectives distribute shared metadata
-and coordinate completion.\\
-TCP socket & Connected byte stream between endpoints &
-The application manages connections, frames records, and handles
-partial reads and writes.\\
-RPC & Procedure on a remote service &
-A schema can express decisions and replies. Bulk data requires a
-streaming interface or repeated calls.\\
+TCP Socket & Raw unstructured byte stream & Requires manual record framing, socket lifecycle, and explicit loops per peer.\\
+RPC & Request/reply procedure calls & Clean for control commands, but bulk binary file streaming depends on external framework.\\
+\rowcolor{cobaltbg}
+\textbf{MPI (Chosen)} & \textbf{Ranked peers in \id{MPI_COMM_WORLD} + tags} & \textbf{Automatic rank launch, message tags by phase, and one-shot \id{MPI_Bcast} of manifest metadata.}\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-\subsection{Delta transfer and the rolling checksum}
-The receiver divides its old file (the \emph{basis}) into consecutive
-blocks of at most $B$ bytes. For bytes $X_k,\ldots,X_l$ in a window of
-length $L=l-k+1$, the project uses the rsync variant of Adler-32 with
-$M=2^{16}$. Its two components and packed value are
-\begin{align*}
- a &= \sum_{i=k}^{l} X_i \pmod M, &
- b &= \sum_{i=k}^{l}(l-i+1)X_i \pmod M, &
- s &= a+M b .
-\end{align*}
-When $x=X_k$ leaves and $y=X_{l+1}$ enters, the update is
-\[
- a'=(a-x+y)\bmod M,\qquad b'=(b-Lx+a')\bmod M.
-\]
-To see the second identity, subtract the departing byte's entire
-weight $Lx$. Each retained byte gains one unit of weight when the
-right endpoint advances, and the new byte enters with weight one.
-Their sum is exactly $a'$ modulo $M$. Both updates therefore take
-$O(1)$ arithmetic operations, independent of $L$.
+% ============================================================================
+% SECTION 2
+% ============================================================================
+\section{System Architecture \& Four-Phase MPI Protocol}
 
-The sender probes a hash table with $s$ at each candidate offset.
-Only an equal-length candidate with an equal 32-byte SHA-256 digest
-can produce a match. A weak collision costs a strong check. A miss
-advances one byte, allowing the scan to recover after an insertion.
-A match consumes the whole matched block. Smaller blocks localize
-edits but increase the number of signatures and match instructions.
-The default $B=4096$ bytes balances these costs for the demonstration.
+\subsection{Modular Source Layout (\texttt{source/})}
+The codebase separates application orchestration, delta algorithms, MPI transport, and filesystem safety into four clean C99 directories (Table~\ref{tab:modules}).
 
-\newpage
-\section{System Architecture \& MPI Protocol Design}
+\begin{table}[H]\centering\small
+\caption{Four modular C99 packages under \id{source/}.}
+\label{tab:modules}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Module & Files & Core Responsibility\\
+\midrule
+\id{source/app/}  & \id{main.c}, \id{protocol.h}, \id{sync.c} & CLI flags, \id{\%r} expansion, wire structs/tags, 4-phase sender/receiver loops.\\
+\id{source/algo/} & \id{hash.c}, \id{delta.c} & $O(1)$ rolling Adler-32, self-contained FIPS SHA-256, hash-table lookup, streaming encoder/decoder.\\
+\id{source/net/}  & \id{mpi_io.c} & Chunked \id{MPI_Send}/\id{MPI_Recv}/\id{MPI_Bcast} wrappers + exact MPI payload byte counters.\\
+\id{source/fs/}   & \id{files.c} & Sorted manifest walk, exclusive \id{mkstemp()}, \id{fsync()}, atomic \id{rename()}, deepest-first \id{--delete}.\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-\begin{figure}[H]\centering
-\begin{tikzpicture}[font=\small]
-\node[boxnode,text width=38mm] (s) at (0,0) {\textbf{Rank 0}\\Source tree\\Manifest and encoder};
-\node[boxnode,text width=42mm] (a) at (8,0.8) {\textbf{Rank 1}\\Basis and destination};
-\node[boxnode,text width=42mm] (b) at (8,-0.8) {\textbf{Rank $N-1$}\\Own basis and destination};
-\draw[msg,<->] (s.east) -- (a.west);
-\draw[msg,<->] (s.east) -- (b.west);
-\end{tikzpicture}
-\caption{One logical sender--receiver exchange per destination. With
-two ranks there is a single exchange.}
-\end{figure}
-
-\subsection{Four phases of a synchronization}
+\subsection{Star Topology \& Four-Phase Exchange}
+Every synchronization runs in four symmetrical phases so both sides never mismatch send/receive order:
 \begin{enumerate}
-\item \textbf{Metadata exchange.} Rank~0 normalizes the source root,
-scans it, and distributes options and a sorted manifest. A common
-entry order lets both ends interpret decisions for the same file.
-\item \textbf{Quick check and decision.} A receiver creates missing
-directories and applies their modes. A missing file requires a full
-copy. In normal mode, equal size and second-resolution modification
-time permit a skip. With \id{--checksum}, content determines equality.
-For a file requiring transfer, \id{--full-only} or a local basis
-smaller than $2B$ selects full copy. An eligible larger basis produces
-a delta request and signatures. Full-only mode bypasses the normal
-metadata shortcut.
-\item \textbf{Data transfer.} Full copy streams chunks of up to
-65,536 bytes. Delta copy streams matches and literals, followed by an
-end instruction. Both transfer paths supply the source digest. Skips
-exchange control information and carry zero file-content bytes.
-\item \textbf{Commit and completion.} Each receiver verifies and
-publishes each transferred file and acknowledges its status. With
-\id{--delete}, it removes extra entries deepest first. After the
-barrier, receivers send statistics to rank~0.
+  \item \textbf{Phase 1 (Metadata Broadcast):} Rank~0 walks and sorts the source tree, then broadcasts \id{SyncConfig} and the sorted \id{ManifestEntry[]} array to all receivers in one \id{MPI_Bcast}.
+  \item \textbf{Phase 2 (Per-File Decision):} Each receiver independently inspects its local basis and replies with \id{ACTION_SKIP}, \id{ACTION_FULL}, or \id{ACTION_DELTA} (plus its \id{BlockSig[]} array if \id{DELTA}).
+  \item \textbf{Phase 3 (Data Transfer):} Rank~0 streams either 64~KiB chunks (\id{FULL}) or \id{MATCH}/\id{LITERAL}/\id{END} ops (\id{DELTA}), ending with the file's 32-byte SHA-256 digest. Skipped files transfer zero content bytes.
+  \item \textbf{Phase 4 (Commit, Local Cleanup \& Barrier):} Receiver verifies SHA-256, sends verification status (\id{TAG_VERIFY}), and atomically swaps via \id{rename()}. If \id{--delete} is enabled (with 0 errors), each receiver deletes stale extra entries \emph{locally} before all ranks synchronize at \id{MPI_Barrier(MPI_COMM_WORLD)} and report \id{SyncStats}.
 \end{enumerate}
 
 \begin{figure}[H]\centering
-\begin{tikzpicture}[x=1cm,y=0.65cm,font=\small]
-\node[boxnode] at (0,0) {Rank 0};
-\node[boxnode] at (9,0) {Receiver $r$};
-\draw[dashed] (0,-0.5)--(0,-7.7);
-\draw[dashed] (9,-0.5)--(9,-7.7);
-\draw[msg] (0,-1)--node[lab]{1. Configuration and manifest}(9,-1);
-\draw[msg] (9,-2)--node[lab]{2. File decision}(0,-2);
-\draw[msg] (9,-3)--node[lab]{Block signatures if delta requested}(0,-3);
-\draw[msg] (0,-4)--node[lab]{3. Full data or delta operations, then digest}(9,-4);
-\draw[msg] (9,-5)--node[lab]{4. Verification status for transferred file}(0,-5);
-\draw[draw=accent,thick] (0,-6.2)--node[lab]{All ranks enter the completion barrier}(9,-6.2);
-\draw[msg] (9,-7.3)--node[lab]{Receiver statistics}(0,-7.3);
+\begin{minipage}[c]{0.34\linewidth}\centering
+\begin{tikzpicture}[font=\scriptsize]
+\node[srcnode,text width=32mm] (s) at (0,0) {\textbf{Rank 0 $\cdot$ Sender}\\Source manifest\\SigTable + Encoder};
+\node[boxnode,text width=34mm] (a) at (0,-1.8) {\textbf{Rank 1 $\cdot$ Receiver}\\Own basis \& rename()};
+\node[boxnode,text width=34mm] (b) at (0,-3.1) {\textbf{Rank $N-1$ $\cdot$ Receiver}\\Independent basis (\id{\%r})};
+\draw[msg,<->] (s.south) -- node[right,font=\tiny,xshift=2pt]{\id{MPI_Bcast} + P2P} (a.north);
+\draw[msg,<->,dashed] (s.south west) to[bend right=35] (b.west);
 \end{tikzpicture}
-\caption{One transferred file on one receiver. File-level decisions,
-transfers, and commits repeat before cleanup and the collective barrier.}
+\caption*{{\footnotesize(a) Star fan-out topology.}}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.64\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=0.56cm,font=\scriptsize]
+\node[srcnode] at (0,0) {\textbf{Rank 0 (Sender)}};
+\node[boxnode] at (6.8,0) {\textbf{Rank $r$ (Receiver)}};
+\draw[dashed,color=muted] (0,-0.45)--(0,-8.15);
+\draw[dashed,color=muted] (6.8,-0.45)--(6.8,-8.15);
+\draw[msg]  (0,-1.05)--node[lab]{\color{cobalt}1. \id{MPI_Bcast}(Config + sorted Manifest)}(6.8,-1.05);
+\draw[rmsg] (6.8,-2.00)--node[lab]{\color{tealaccent}2. Decision: SKIP / FULL / DELTA (\id{TAG_DECISION})}(0,-2.00);
+\draw[tmsg] (6.8,-2.95)--node[lab]{\color{terra}If DELTA: \id{BlockSig[]} array (\id{TAG_SIGNATURES})}(0,-2.95);
+\draw[msg]  (0,-3.90)--node[lab]{\color{cobalt}3. 64 KiB stream or MATCH/LITERAL/END + SHA-256}(6.8,-3.90);
+\draw[rmsg] (6.8,-4.85)--node[lab]{\color{tealaccent}4. SHA-256 status $\to$ atomic \id{rename()} (\id{TAG_VERIFY})}(0,-4.85);
+\node[fill=terrabg,draw=terra,rounded corners=2pt,font=\tiny\bfseries,text=terra,inner sep=2.5pt] at (6.0,-5.60) {Local on Rank $r$: \id{--delete}};
+\draw[ink,line width=1.1pt] (0,-6.42)--(6.8,-6.42);
+\draw[ink,line width=1.1pt] (0,-6.52)--(6.8,-6.52);
+\fill[ink] (-0.08,-6.62) rectangle (0.08,-6.32);
+\fill[ink] (6.72,-6.62) rectangle (6.88,-6.32);
+\node[fill=white,font=\scriptsize\bfseries,inner sep=1.5pt] at (3.4,-6.10) {Collective: \id{MPI_Barrier(MPI_COMM_WORLD)}};
+\draw[rmsg,draw=muted] (6.8,-7.60)--node[lab]{\color{muted}Summary: \id{SyncStats} counters (\id{TAG_STATS})}(0,-7.60);
+\end{tikzpicture}
+\caption*{{\footnotesize(b) Message exchange sequence per receiver rank.}}
+\end{minipage}
+\caption{Star fan-out topology and four-phase deadlock-free MPI protocol (tags 10--80).}
+\label{fig:proto}
 \end{figure}
 
-\newpage
-\subsection{Message tags and wire structures}
+\subsection{Message Tags, Wire Contracts \& Deadlock Rule}
+Table~\ref{tab:protocol} lists the fixed MPI message tags and wire structures defined in \id{source/app/protocol.h}. Note that \id{TAG_CONFIG} acts as a turn signal and \id{TAG_MANIFEST} is reserved because config and manifest use \id{MPI_Bcast}.
 
-\begin{table}[H]\centering\small
-\caption{Protocol identifiers from \id{source/app/protocol.h}.
-Here $S$ denotes rank~0 and $R$ a receiver.}
-\begin{tabular}{@{}rlcl@{}}
+\begin{tcolorbox}[callout={ink}{ink},coltext=white]
+\small \textbf{\color{terrabg}Key Deadlock Rule:} MPI tags only label point-to-point messages --- they do \emph{not} automatically prevent deadlocks. If Receiver chooses \id{FULL} while Sender expects \id{BlockSig[]}, both hang forever. Safety relies on strict state-machine symmetry on \id{ACTION_*} branches and matching collective calls (\id{MPI_Bcast}, \id{MPI_Barrier}).
+\end{tcolorbox}
+
+\begin{table}[H]\centering\footnotesize
+\caption{MPI tag contract and wire structures (\id{source/app/protocol.h}).}
+\label{tab:protocol}
+\begin{tabularx}{\linewidth}{@{}r l l | l X@{}}
 \toprule
-Value & Tag & Direction & Meaning\\
+Tag & Identifier & Payload & Struct & Fields (Fixed-Width Types)\\
 \midrule
-10 & \id{TAG_CONFIG} & $S\to R$ & Runtime configuration\\
-20 & \id{TAG_MANIFEST} & $S\to R$ & Source manifest metadata\\
-30 & \id{TAG_DECISION} & $R\to S$ & Skip (0), full (1), or delta (2)\\
-40 & \id{TAG_SIGNATURES} & $R\to S$ & Basis block signatures\\
-50 & \id{TAG_FULL_DATA} & $S\to R$ & Full file stream\\
-60 & \id{TAG_DELTA_DATA} & $S\to R$ & Delta headers and literal bytes\\
-70 & \id{TAG_VERIFY} & $R\to S$ & Verification status\\
-80 & \id{TAG_STATS} & $R\to S$ & Per-receiver counters and time\\
+10 & \id{TAG_CONFIG}     & Turn signal        & \id{SyncConfig}    & 7$\times$\id{u32}: \id{block_size}, flags, \id{is_single_file} (28 B)\\
+20 & \id{TAG_MANIFEST}   & Reserved (Bcast)   & \id{ManifestEntry} & \id{rel_path[512]}, \id{is_dir}, \id{mode}, \id{size}, \id{mtime_sec}, \id{sha256[32]} (568 B)\\
+30 & \id{TAG_DECISION}   & SKIP / FULL / DELTA& \id{BlockSig}      & \id{u32 idx, len, weak_checksum} + \id{u8 strong_hash[32]} (44 B)\\
+40 & \id{TAG_SIGNATURES} & Count + \id{BlockSig[]} & \id{DeltaOpHeader} & \id{u32 op_type} (MATCH=1, LITERAL=2, END=3) + \id{u32 value} (8 B)\\
+50--60 & \id{TAG_FULL/DELTA} & Chunks or Delta ops & \id{SyncStats} & Counters (\id{skip/full/delta/del/err}), \id{bytes_sent/recv}, \id{elapsed_sec}\\
+70--80 & \id{TAG_VERIFY/STATS} & OK/FAIL \& \id{SyncStats} & Limits & Raw \id{MPI_BYTE} transport assumes matching cluster ABI/endianness.\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-Tags identify point-to-point traffic. A call to \id{MPI_Bcast} has no
-tag argument. All participants must invoke collectives in the same
-order on the communicator.
+% ============================================================================
+% SECTION 3
+% ============================================================================
+\section{Core Algorithms \& Reliability Guarantees}
 
+\subsection{Per-File Mode Selection (\texttt{choose\_action})}
 \begin{table}[H]\centering\small
-\caption{Declared fields in header order. The notation u8, u32, and
-u64 denotes unsigned fixed-width integers. The prefix i denotes signed
-integers. Array bounds count elements.}
-\begin{tabular}{@{}p{30mm}p{122mm}@{}}
+\caption{Receiver decision logic per file entry.}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
 \toprule
-Structure & Field sequence and types\\
+Action & Trigger Condition & Network Transfer Cost\\
 \midrule
-\id{SyncConfig} &
-u32: \id{block_size}, \id{delete_extra}, \id{force_checksum},
-\id{full_only}, \id{dry_run}, \id{verbose}, \id{is_single_file}.\\
-\id{ManifestEntry} &
-char \id{rel_path[512]}, u8 \id{is_dir}, u8 \id{reserved[3]},
-u32 \id{mode}, u64 \id{size}, i64 \id{mtime_sec},
-u8 \id{sha256[32]}.\\
-\id{BlockSig} &
-u32 \id{block_idx}, u32 \id{block_len}, u32 \id{weak_checksum},
-u8 \id{strong_hash[32]}. The length identifies a short final block.\\
-\id{DeltaOpHeader} &
-u32 \id{op_type}, u32 \id{value}. \id{DELTA_OP_MATCH} (1) carries a
-basis block index. \id{DELTA_OP_LITERAL} (2) carries a byte count,
-followed by those bytes. \id{DELTA_OP_END} (3) carries zero.\\
-\id{SyncStats} &
-i32 \id{rank}. Then u32 \id{files_total}, \id{dirs_created},
-\id{files_skipped}, \id{files_full}, \id{files_delta},
-\id{files_deleted}, \id{verify_errors}. Then u64 \id{logical_bytes},
-\id{bytes_sent}, \id{bytes_received}, followed by
-\texttt{double} \id{elapsed_sec}.\\
+\rowcolor{tealbg}
+\textbf{\id{ACTION_SKIP}} & Local \id{size} \& \id{mtime_sec} match (or SHA-256 with \id{--checksum}) & \textbf{0 file content bytes}; updates mode bits locally if drifted.\\
+\rowcolor{cobaltbg}
+\textbf{\id{ACTION_FULL}} & Missing destination, \id{--full-only}, or \id{size} $< 2B$ & Streams full source file in 64~KiB chunks (\id{CHUNK_SIZE}).\\
+\rowcolor{terrabg}
+\textbf{\id{ACTION_DELTA}} & Old basis \& new file both $\geq 2B$ (8~KiB) and differ & Receiver sends 44~B/block signatures $\to$ Sender streams delta ops only.\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-The three decision constants are \id{ACTION_SKIP}, \id{ACTION_FULL},
-and \id{ACTION_DELTA}. The declared block-size range is 256 through
-65,536 bytes. Block size controls reuse granularity, while
-\id{CHUNK_SIZE} controls the size of transport buffers. A 65,536-byte
-full-data chunk can therefore contain sixteen default-sized blocks.
+\subsection{Two-Level Checksum & Streaming Sliding Window}
+To detect identical blocks even when insertions shift offsets, the delta engine pairs a fast 32-bit \textbf{Weak Rolling Checksum} ($M = 2^{16} = 65{,}536$) with a cryptographic \textbf{SHA-256} check (\id{source/algo/hash.c}):
+\[
+  a = \sum_{j=0}^{L-1} X_j \pmod{2^{16}}, \qquad
+  b = \sum_{j=0}^{L-1} (L - j) X_j \pmod{2^{16}}, \qquad
+  s = a + 2^{16} b .
+\]
+When sliding the window forward by 1 byte --- dropping outgoing $x_{\text{out}}$ and adding incoming $x_{\text{in}}$ --- the update needs only \textbf{two $O(1)$ operations}, independent of block size $L$:
+\[
+  a' = (a - x_{\text{out}} + x_{\text{in}}) \bmod 2^{16}, \qquad
+  b' = (b - L \cdot x_{\text{out}} + a') \bmod 2^{16}.
+\]
+\textbf{Walkthrough Example:} Suppose Receiver holds blocks \texttt{ABCD} (Block~0) and \texttt{EFGH} (Block~1), and Sender inserts \texttt{"xy"} to form \texttt{xyABCDEFGH}. Sliding 1 byte right: \texttt{"xyAB"} misses $\to$ keep \texttt{'x'}; \texttt{"yABC"} misses $\to$ keep \texttt{'y'}; \texttt{"ABCD"} hits Block~0's weak hash and passes SHA-256 $\to$ flush literal \texttt{"xy"}, emit \texttt{MATCH(0)}, and jump 4 bytes to match \texttt{EFGH} (\texttt{MATCH(1)}).
 
-Fixed-width fields specify ranges. If structures travel as raw bytes,
-the participating builds must agree on byte order, structure layout,
-and the representation of \texttt{double}. Matching container images
-provide a practical setting for that assumption.
-
-\newpage
-\section{Implementation in C}
-
-\begin{table}[H]\centering\small
-\caption{Responsibilities of the modular C source files under \id{source/}.}
-\begin{tabular}{@{}lp{108mm}@{}}
-\toprule
-Module / file & Responsibility\\
-\midrule
-\id{app/main.c} & Parse CLI options, initialize MPI, expand \texttt{\%r}, dispatch by rank, finalize MPI.\\
-\id{app/protocol.h} & Shared wire structures, message tags, action codes, and constants.\\
-\id{app/sync.c} & Coordinate the four phases in \id{sync_run_sender} and \id{sync_run_receiver}.\\
-\id{algo/hash.c} & Compute rolling checksums and self-contained SHA-256 digests.\\
-\id{algo/delta.c} & Build and index signatures, stream delta encoding, reconstruct against the basis.\\
-\id{net/mpi_io.c} & Send and receive exact payloads, chunk streams, account for MPI bytes.\\
-\id{fs/files.c} & Normalize paths, scan and sort the manifest, safe \id{mkstemp()} temp files, atomic commit, deletion.\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Updating and searching a window}
-The excerpts below are taken from the source (comments shortened).
-In \id{algo/hash.c}, conversion to \id{uint16_t} retains precisely the
-residue modulo $2^{16}$:
-
-\begin{lstlisting}[language=C]
-void rolling_slide(RollingChecksum *rc, uint8_t out_byte, uint8_t in_byte)
-{
-    rc->a = (uint16_t)((uint32_t)rc->a - out_byte + in_byte);
+\begin{lstlisting}[caption={Constant-time \texttt{rolling\_slide} (\id{algo/hash.c}) and streaming loop (\id{algo/delta.c}).}]
+void rolling_slide(RollingChecksum *rc, uint8_t out_byte, uint8_t in_byte) {
+    rc->a = (uint16_t)((uint32_t)rc->a - out_byte + in_byte);             /* mod 2^16 */
     rc->b = (uint16_t)((uint32_t)rc->b - rc->window_len * out_byte + rc->a);
 }
-\end{lstlisting}
-
-The core loop of \id{delta_encode_file} in \id{algo/delta.c}. The input is
-\emph{streamed}: a buffer of $2\cdot 64~\text{KiB}+B+1$ bytes holds only
-the pending literal bytes and the current window, so memory use does
-not grow with the file size. \id{sigtable_lookup} returns true only
-after the weak checksum, the block length and SHA-256 all agree.
-Literals are flushed before a match to preserve byte order.
-
-\begin{lstlisting}[language=C]
-for (;;) {
-    window_fill(&w, pos - pending, pos + block_size + 1); /* refill */
-    avail = w.base + w.filled - pos;
-    if (avail == 0) break;                                 /* EOF */
-    window = avail < block_size ? avail : block_size;
-    cur = w.buf + (pos - w.base);
-    if (!have_window) { rolling_init(&rolling, cur, window); have_window = 1; }
-    if (sigtable_lookup(tbl, rolling_digest(&rolling), cur, window, &index)) {
-        if (pending) emit_op(emit_fn, ctx, DELTA_OP_LITERAL, pending, cur - pending);
-        pending = 0;
-        emit_op(emit_fn, ctx, DELTA_OP_MATCH, index, NULL);
-        pos += window;  have_window = 0;                   /* jump a block */
-    } else {
-        rolling_slide(&rolling, cur[0], cur[window]);      /* O(1) */
-        ++pos;  ++pending;                                 /* one literal */
-    }
-}
-/* flush remaining literals, then emit DELTA_OP_END */
-\end{lstlisting}
-
-A match reads bytes at \(\textit{block\_idx}\times B\) in the basis.
-Its recorded length limits a final partial copy. Matched bytes plus
-literal bytes must equal the source file length.
-
-\newpage
-\subsection{Atomic commit and failure boundaries}
-The receiver opens an exclusive temporary file
-\id{.mpi_rsync_tmp_<rank>_XXXXXX} via \id{mkstemp()} in the target
-directory, keeping the temporary and final names on the same filesystem
-and preventing symlink attacks.
-The digest is computed while the file is being written (full and
-delta paths alike), and the temporary file is \id{fsync}ed before
-closing. Only standard permission bits (\id{0777}) are preserved so
-special privilege bits cannot be copied without ownership. The excerpt
-from \id{receive_file} in \id{app/sync.c} shows the publication decision:
-
-\begin{lstlisting}[language=C]
-if (action == ACTION_FULL)
-    rc = receive_full(c, tmp_fp, entry->size, digest);
-else
-    rc = receive_delta(c, dst, tmp_fp, cfg->block_size, digest);
-if (rc != 0) { unlink(tmp); fail(c->comm, "cannot reconstruct", dst); }
-
-verified = memcmp(digest, entry->sha256, sizeof digest) == 0;
-send_word(c, verified, TAG_VERIFY);          /* tell rank 0 */
-if (!verified) { ++stats->verify_errors; unlink(tmp); return; }
-if (replace_dir && fs_remove_tree(dst) != 0) {
-    unlink(tmp); fail(c->comm, "cannot remove conflicting directory", dst);
-}
-/* chmod(0777) + utimensat on tmp, then rename(tmp, dst) */
-if (fs_atomic_commit(tmp, dst, entry->mode, entry->mtime_sec) != 0) {
-    unlink(tmp); fail(c->comm, "cannot commit verified file", dst);
+/* Inside delta_encode_file(): 2*CHUNK_SIZE + B + 1 buffer keeps RAM constant */
+if (sigtable_lookup(tbl, rolling_digest(&rolling), cur, window, &index)) {
+    if (pending) emit_op(emit_fn, ctx, DELTA_OP_LITERAL, pending, cur - pending);
+    pending = 0;  emit_op(emit_fn, ctx, DELTA_OP_MATCH, index, NULL);
+    pos += window;  have_window = 0;               /* jump entire matched block */
+} else {
+    rolling_slide(&rolling, cur[0], cur[window]);  /* O(1) slide + queue 1 literal */
+    ++pos;  ++pending;
 }
 \end{lstlisting}
 
-If a directory occupies the path of an incoming file (or a file
-occupies the path of an incoming directory), the receiver refuses to
-continue unless \id{--delete} is given. When replacing a directory with
-a file, the replacement is staged and verified first, and the old tree
-is removed only after SHA-256 verification succeeds. Extraneous deletion
-at the end of a run is likewise suppressed if any verification error
-occurred.
+\subsection{Atomic Publication \& Honest Failure Boundaries}
+A crash during transfer must never corrupt the receiver's working copy:
+\begin{enumerate}
+  \item \textbf{Stage:} Write full or reconstructed delta bytes into an exclusive draft \id{.mpi_rsync_tmp_<rank>_XXXXXX} via \id{mkstemp()} inside the \emph{same} directory (guaranteed same filesystem).
+  \item \textbf{Flush \& Verify:} Call \id{fsync()} and compare the draft's computed SHA-256 against Sender's reference digest.
+  \item \textbf{Abort Safe on Error:} Any digest mismatch deletes the temporary draft immediately and preserves the old destination file 100\% untouched (even suppressing \id{--delete}).
+  \item \textbf{Atomic Swap:} Restore \id{0777} permissions and timestamps, then call POSIX \id{rename(tmp, dst)} --- file-vs-directory conflicts with \id{--delete} remove the old directory tree \emph{only after} SHA-256 passes.
+\end{enumerate}
+\textbf{Boundaries:} Atomicity holds \emph{per file} (not tree-wide across multiple files), and any rank fatal error triggers fail-stop \id{MPI_Abort} to prevent deadlocks; re-running safely resumes via \id{ACTION_SKIP} on already committed files.
 
-A failed digest check leaves the previous destination in place. After
-a successful rename, a reader opening the destination sees the complete
-replacement. A process that already holds the old file open can continue
-reading it. The barrier coordinates ranks after their local work. It
-provides neither a distributed rollback nor a single commit point for
-the tree. A process crash may leave a temporary file. Durability of the
-renamed directory entry across power loss would also require syncing
-its parent directory.
+% ============================================================================
+% SECTION 4
+% ============================================================================
+\section{Verification, Benchmark \& Live Demos}
 
-\subsection{Building and deploying on two nodes}
-The production build uses \id{mpicc} with
-\id{-std=c99 -Wall -Wextra -Werror}; it compiles without warnings.
-The application depends only on C, POSIX, and MPI; the SHA-256 code is
-self-contained. It was built and tested with Open~MPI~5.0.11. A Docker
-Compose file describes a two-container OpenMPI cluster over SSH.
-
-From the \id{source/} directory, start the Compose services with
-\id{docker compose -f docker/docker-compose.yml up -d --build}. Inside the launch container, run
-\id{make} from \id{source/}. Both hosts need a compatible
-executable at the same path, SSH connectivity for process launch, and
-resolvable hostfile entries. With one slot per host and the source
-host listed first, a two-node run is:
-
-\begin{quote}\small\ttfamily
-mpirun -np 2 --hostfile docker/hostfile ./bin/mpi\_rsync
-/data/source /data/replica
-\end{quote}
-
-Rank~0 opens the source on its host. Each receiver opens its own
-destination. Separate destinations are essential, since sharing one directory would
-make several ranks write to the same replica. When several receivers
-run on one host, the token \texttt{\%r} in the destination is replaced by
-the receiver's rank, e.g.\ \texttt{mpirun -np 3 ./bin/mpi\_rsync src /tmp/dst\_\%r}
-writes \id{/tmp/dst_1} and \id{/tmp/dst_2}. Giving the receivers
-different bases makes their independent choices observable
-(scenario~8 below).
-
-\newpage
-\section{Testing \& Experimental Evaluation}
-
-\subsection{Test environment}
-All results below were produced on one laptop (AMD Ryzen~7 5800HS,
-Linux~6.17, GCC, Open~MPI~5.0.11 installed in user space). Ranks
-therefore communicate through Open~MPI's shared-memory transport, not
-a physical network. The same suite also runs against the mock in
-\id{tests/mock_mpi/}: a small fork-and-pipe stand-in for the MPI
-calls we use; it exists only for machines without MPI and is never
-linked into the real binary.
-
-\subsection{Unit and integration tests}
-\id{make test-unit} checks SHA-256 against standard test vectors,
-compares a rolling slide with a freshly computed checksum at every
-offset, runs seven encode/reconstruct round trips (identical, one edited
-block, prepend, removed prefix, empty, tiny, and a 600~KiB file larger
-than the encoder's streaming buffer), checks that a weak-checksum hit
-with a wrong SHA-256 is rejected, and checks manifest sorting. \id{make test-mpi} then runs the eleven end-to-end scenarios
-of \id{source/tests/integration.sh} through \id{mpirun}. Each scenario
-compares source and destination byte for byte with \id{cmp} or
-\id{diff -r} and, where relevant, checks the per-rank decision counts.
+\subsection{Build, Unit Checks \& 11 Integration Scenarios}
+Production binaries build cleanly under \id{mpicc -std=c99 -Wall -Wextra -Werror} and pass both \id{make test-unit} (FIPS SHA-256 vectors, every-offset rolling slide vs naive recompute, 7 round-trips up to 600~KiB, weak-collision rejection, manifest sorting) and all \textbf{11 end-to-end integration tests} (\id{make test-mpi} on Open~MPI~5.0.11 and \id{make test-local} on Mock MPI), verified byte-for-byte with \id{cmp} and \id{diff -r}:
 
 \begin{table}[H]\centering\small
-\caption{Integration scenarios. All eleven pass with Open~MPI~5.0.11
-(\id{make test-mpi}) and with the mock harness (\id{make test-local}).}
-\begin{tabular}{@{}rp{46mm}p{93mm}@{}}
+\caption{All 11 verified integration scenarios grouped into 3 functional clusters.}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
 \toprule
-& Scenario & What is checked\\
+Cluster & Verified Scenarios \& Checked Properties\\
 \midrule
-1 & Single file & A missing destination file is created and equals the source.\\
-2 & Nested directory & Empty directory, empty file, 1~MiB random file and an
-executable script; \id{diff -r} equal and mode 751 preserved.\\
-3 & Idempotent re-sync & Second run reports 3 skips, 0 full, 0 delta.\\
-4 & Middle edit & 1\% of a 2~MiB file changed, \id{--checksum}: one delta,
-more than 90\% bytes saved.\\
-5 & Shifted blocks & 200 random bytes prepended to 1~MiB: one delta, more
-than 85\% saved (rolling search finds every shifted block).\\
-6 & \id{--delete} & Extra files and a nested extra tree are removed.\\
-7 & Three ranks, \id{--dry-run} & Destination left untouched.\\
-8 & Three ranks, live write & Destinations \texttt{fan\_\%r}: rank~1 starts empty
-(full copies), rank~2 has a 5\%-edited basis (one delta); both equal the source.\\
-9 & Large prepend & 300~kB prepended: literal run longer than the
-encoder's read buffer is streamed correctly.\\
-10 & Type conflict & A directory where a file should be: refused without
-\id{--delete}, replaced with it.\\
-11 & Symlink & Skipped with a warning, not copied.\\
+\textbf{1. Basic \& Idempotent (01--03)} & (01) Create missing single file (\id{cmp} equal); (02) nested tree with 0~B, 1~MiB, empty dir \& mode \id{751}; (03) idempotent re-run sends 0~FULL/0~DELTA (3~SKIP).\\
+\textbf{2. Delta \& Shift (04--05, 09)} & (04) 1\% middle edit on 2~MiB with \id{--checksum} saves $>90\%$ bytes; (05) 200~B prepend recovers shifted blocks ($>85\%$ saved); (09) 300~KiB prepend streams literals $>64$~KiB buffer cleanly.\\
+\textbf{3. Multi-Rank \& Safety (06--08, 10--11)} & (06) Deepest-first \id{--delete}; (07) 3-rank \id{--dry-run}; (08) 3-rank live \id{\%r} (Rank~1 FULL + Rank~2 DELTA simultaneously); (10) type conflicts safely staged before replace; (11) symlinks skipped with warning.\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-\subsection{Benchmark: full copy versus delta}
-\id{source/tests/bench.sh} creates a random file, flips every byte of a
-contiguous region of 1\% or 5\% in the middle, and synchronizes it
-twice from the same old basis: once with \id{--full-only} and once with
-delta. Both runs use \id{--checksum} and $B=4096$. Bytes are the
-receiver's sent~+~received MPI payload (each message counted once).
-Time is measured inside the program with \id{MPI_Wtime}, so
-\id{mpirun} start-up is excluded; the table gives the median of five
-runs. Every output was checked with \id{cmp}.
+\subsection{Quantitative Benchmark & Exact Byte Budget}
+All benchmarks ran with 2 ranks on a single Linux laptop (AMD Ryzen~7 5800HS, Open~MPI~5.0.11 shared-memory transport, $B=4096$~B, median of 5 runs measured via \id{MPI_Wtime}, \id{--checksum} forced). Figure~\ref{fig:bench} and Table~\ref{tab:bench} show a consistent \textbf{93.22\%--97.73\% payload reduction}, with every byte of the 1~MiB (1\% edit) run accounted for exactly in Table~\ref{tab:budget}.
 
-%%BENCH_TABLE_START%%
-\begin{table}[H]\centering\small
-\caption{Open~MPI~5.0.11, 2 ranks on one host, $B=4096$~B, median of 5 runs.}
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{../../presentation/assets/benchmark_chart.png}
+\caption{MPI payload transferred (MiB, left) vs.\ shared-memory wall time (ms, right) for 1\% middle edits.}
+\label{fig:bench}
+\end{figure}
+
+\begin{minipage}[t]{0.55\linewidth}
+\begin{table}[H]\centering\scriptsize
+\caption{Measured payload \& wall time (Open~MPI~5.0.11).}
+\label{tab:bench}
 \begin{tabular}{@{}rrrrrrr@{}}
 \toprule
-File & Edit & Full-only (B) & Delta (B) & Saved & Full (ms) & Delta (ms)\\
+Size & Edit & Full (B) & Delta (B) & Saved & Full ms & Delta ms\\
 \midrule
 1 MiB  & 1\% & 1,049,184  & 30,292    & 97.11\% & 14.4  & 22.1\\
 1 MiB  & 5\% & 1,049,184  & 71,172    & 93.22\% & 14.2  & 23.1\\
@@ -531,136 +394,86 @@ File & Edit & Full-only (B) & Delta (B) & Saved & Full (ms) & Delta (ms)\\
 \bottomrule
 \end{tabular}
 \end{table}
-%%BENCH_TABLE_END%%
-
-\subsection{Where every byte goes}
-The measured payload can be reproduced exactly. For the 1~MiB, 1\% case
-the edit covers bytes 519,045--529,529, which touches blocks 126--129.
-
-\begin{table}[H]\centering\small
-\caption{Byte budget of the 1~MiB, 1\% delta run (matches the measured 30,292~B).}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\linewidth}
+\begin{table}[H]\centering\scriptsize
+\caption{Byte budget (1~MiB, 1\% edit $\to$ 30,292~B).}
+\label{tab:budget}
 \begin{tabular}{@{}lr@{}}
 \toprule
-Item & Bytes\\
+Message Component & Bytes\\
 \midrule
-Broadcast: \id{SyncConfig} (28) + entry count (4) + one \id{ManifestEntry} (568) & 600\\
-Decision word & 4\\
-Signature count (4) + $256\times 44$ signatures & 11,268\\
-252 MATCH headers ($\times 8$) & 2,016\\
-One LITERAL header (8) + $4\times 4096$ literal bytes & 16,392\\
-END header & 8\\
-Verification word & 4\\
+Bcast: Config (28) + Count (4) + Entry (568) & 600\\
+Decision word (\id{TAG_DECISION}) & 4\\
+Sigs: Count (4) + $256 \times 44$~B \id{BlockSig} & 11,268\\
+252 \id{MATCH} ops ($\times 8$~B) & 2,016\\
+1 \id{LITERAL} (8~B) + $4 \times 4096$~B changed & 16,392\\
+\id{END} op (8~B) + Verify word (4~B) & 12\\
 \midrule
-Total & \textbf{30,292}\\
+\textbf{Total Measured (vs.\ 1,049,184 B Full)} & \textbf{30,292}\\
 \bottomrule
 \end{tabular}
 \end{table}
+\end{minipage}
 
-The full-only run is $600 + 4 + 1{,}048{,}576 + 4 = 1{,}049{,}184$~B.
-Delta therefore costs about 11~kB of signatures plus 8~B per matched
-block, and sends only the touched blocks as literals.
+\textbf{Why is Delta $\sim$2$\times$ slower in ms locally?} On one laptop, shared-memory IPC transfers at multiple GB/s, so saving 32.8~MiB scarcely cuts transport time while basis hashing and SHA-256 checks add CPU overhead. Over an estimated 100~Mbit/s LAN ($\approx$12.5~MB/s), sending 33.6~MB takes $\sim$2.7~s vs.\ $\sim$0.06~s for 0.76~MB delta --- network savings strongly dominate. Notice also that edit locality matters: flipping 1 byte inside \emph{every} 4~KiB block invalidates all block matches.
 
-\subsection{Interpretation and limits of the measurement}
-On one host the shared-memory transport moves several GB/s, so the
-saved bytes cost almost nothing and delta is about twice as slow: it
-additionally hashes the basis into signatures and runs the rolling
-search with SHA-256 checks. On a real link the balance flips. At an
-assumed 100~Mbit/s ($\approx$12.5~MB/s), sending 33.6~MB takes about
-2.7~s while 0.76~MB takes about 0.06~s, far less than the 0.3~s of
-extra CPU work. This is an estimate, not a measurement: we did not
-have two physical machines on a network.
+\subsection{Verified Live Terminal Demonstrations}
+Figure~\ref{fig:demos} shows three verified runs syncing \id{./demo_src} (\id{dataset.bin} = 1,048,576~B + \id{readme.txt} = 40~B = 1,048,616 logical bytes) under 2 MPI ranks:
 
-Edit locality also matters. One modified byte in every 4~KiB block
-changes only $0.024\%$ of a file yet destroys every match, so delta
-would send the whole file plus signatures. Conversely, an insertion
-shifts the suffix but leaves its blocks reusable (scenarios~5 and~9).
+\begin{figure}[H]\centering
+\begin{minipage}[t]{0.325\linewidth}\centering
+\includegraphics[width=\linewidth]{../../screenshot/demo_1_full.png}\\[2pt]
+{\scriptsize\textbf{\color{cobalt}(a) Demo 1 (FULL):} Empty target $\to$ 2 Full, \textbf{1,049,800 B MPI}, 15.724~ms, \id{diff -r OK}.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\linewidth}\centering
+\includegraphics[width=\linewidth]{../../screenshot/demo_2_skip.png}\\[2pt]
+{\scriptsize\textbf{\color{tealaccent}(b) Demo 2 (SKIP):} Unchanged re-run $\to$ 2 Skip, \textbf{1,176 B MPI (99.89\% saved)}, 9.717~ms.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\linewidth}\centering
+\includegraphics[width=\linewidth]{../../screenshot/demo_3_delta.png}\\[2pt]
+{\scriptsize\textbf{\color{terra}(c) Demo 3 (DELTA):} 1\% edit (\id{--checksum}) $\to$ 1 Delta + 1 Skip, \textbf{30,864 B MPI (97.06\% saved)}, 23.942~ms.}
+\end{minipage}
+\caption{Live verified Open~MPI~5.0.11 terminal runs matching byte counters and \id{diff -r} verification.}
+\label{fig:demos}
+\end{figure}
 
-\subsection{Known limitations}
-\begin{itemize}
-\item \textbf{Sequential receivers.} Rank~0 serves receivers one after
-another, so time grows linearly with the number of receivers. Only the
-manifest is broadcast; file data is per receiver because each basis
-differs.
-\item \textbf{Homogeneous nodes.} Structures are sent as raw
-\id{MPI_BYTE}, which assumes the same byte order and struct layout on
-every node. MPI derived datatypes would remove this assumption.
-\item \textbf{Fail-stop errors.} Any local error calls \id{MPI_Abort}
-for the whole job; recovery is a re-run (already-committed files are
-then skipped).
-\item \textbf{Metadata.} Modification times have one-second
-resolution; owners, ACLs, hard links and symlinks are not preserved.
-\item \textbf{Signatures in memory.} The receiver's signature array
-grows with the basis (44~B per 4~KiB block, about 11~MB for a 1~GB file);
-the source itself is streamed.
-\end{itemize}
+% ============================================================================
+% SECTION 5
+% ============================================================================
+\section{Limitations, Future Work \& Conclusion}
 
-\section{Team Contribution \& Work Division}
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tcolorbox}[callout={terrabg}{terra},title={\small\bfseries Honest Current Limitations},coltitle=terra,attach title to upper={}]
+\small
+\begin{enumerate}
+  \item \textbf{Sequential receivers:} Rank~0 serves Rank $1\ldots N-1$ sequentially (wall time grows linearly with $N$).
+  \item \textbf{Homogeneous ABI:} Sending C structs via raw \id{MPI_BYTE} assumes matching endianness and struct padding.
+  \item \textbf{Single-host measurements:} Two-node Docker SSH is configured, but timing was measured via shared memory on 1 host.
+  \item \textbf{Fail-stop \& signatures:} Fatal errors trigger \id{MPI_Abort}; basis signatures stay in RAM (44~B per 4~KiB $\approx 11$~MB/GB); skips symlinks/ACLs.
+\end{enumerate}
+\end{tcolorbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tcolorbox}[callout={tealbg}{tealaccent},title={\small\bfseries Future Improvements (Roadmap)},coltitle=tealaccent,attach title to upper={}]
+\small
+\begin{enumerate}
+  \item \textbf{Non-blocking fan-out:} Overlap transfers across multiple receivers using \id{MPI_Isend} and \id{MPI_Irecv}.
+  \item \textbf{Portable datatypes:} Replace raw byte structs with \textbf{MPI Derived Datatypes} for heterogeneous clusters.
+  \item \textbf{Physical LAN benchmarks:} Run \id{docker/hostfile} across two physical machines over Ethernet and tune block size $B$.
+  \item \textbf{Crash checkpoints:} Support resumable chunk checkpoints and parent-directory \id{fsync()} durability.
+\end{enumerate}
+\end{tcolorbox}
+\end{minipage}
 
-\begin{table}[H]\centering\small
-\caption{Work division across all six team members and Q\&A focus.}
-\begin{tabular}{@{}lp{45mm}p{63mm}@{}}
-\toprule
-Member & Primary module / role & Evidence to explain in the defense\\
-\midrule
-\memberOne & Team lead, \id{app/main.c}, \id{app/protocol.h} &
-Frame the synchronization problem, justify MPI vs sockets/RPC, and trace CLI/rank lifecycle.\\
-\memberTwo & \id{net/mpi_io.c}, \id{app/sync.c} &
-Trace the four-phase protocol, message tags, collectives, and deadlock prevention.\\
-\memberThree & \id{algo/hash.c} &
-Derive the $O(1)$ rolling checksum slide and explain how SHA-256 rejects weak collisions.\\
-\memberFour & \id{algo/delta.c} &
-Walk through shifted block matching, streaming window buffering, and file reconstruction.\\
-\memberFive & \id{fs/files.c} &
-Explain manifest scanning, \id{mkstemp()} staging, atomic \id{rename()}, and \id{--delete} conflict rules.\\
-\memberSix & \id{tests/}, Docker, benchmarks &
-Demonstrate the 11 MPI test scenarios, reproduce the byte budget, and interpret shared-memory vs LAN speed.\\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{Conclusion}
+\project{} demonstrates how \texttt{rsync}'s block-reuse algorithm integrates cleanly with MPI synchronization primitives in strict C99. By combining \id{MPI_Bcast} manifest sharing, $O(1)$ Adler-32 rolling search, SHA-256 integrity checks, and atomic POSIX \id{rename()}, the tool cuts transferred bytes by \textbf{93.2\%--97.7\%} across 1--32~MiB files while passing all 11 end-to-end verification scenarios.
 
-For random-member Q\&A, each member can trace the same example across
-module boundaries. If the receiver holds blocks $A,B,C$ and the source
-holds $A,x,B,C$ for a new byte $x$, the expected operations are a match
-for $A$, a literal for $x$, and matches for $B$ and $C$. The receiver
-reads those blocks from its old file and verifies the complete result
-before the rename.
-
-\section{Conclusion \& Future Work}
-
-The receiver's local basis determines the cost of bringing a replica
-up to date. The rolling checksum lets the sender search across shifted
-offsets, the strong digest confirms candidate matches, and a final
-file digest guards publication. MPI exposes the coordination needed
-when two receivers start from different versions. Each can reach the
-same content through a different stream of operations.
-
-Future work: (1) serve receivers concurrently with non-blocking MPI
-(\id{MPI_Isend}/\id{MPI_Irecv}) or one thread per receiver; (2) run the
-benchmark on two physical machines and vary block size and edit
-spacing; (3) use MPI derived datatypes for heterogeneous nodes;
-(4) add resumable transfers and directory \id{fsync} for crash-durable
-publication.
-
-\begin{thebibliography}{9}\small
-\bibitem{tridgell}
-A. Tridgell and P. Mackerras.
-\emph{The rsync algorithm}. Technical Report TR-CS-96-05,
-Australian National University, 1996.
-\url{https://rsync.samba.org/tech_report/}
-
-\bibitem{mpi}
-Message Passing Interface Forum.
-\emph{MPI: A Message-Passing Interface Standard}, version 3.1, 2015.
-\url{https://www.mpi-forum.org/docs/mpi-3.1/mpi31-report.pdf}
-
-\bibitem{tanenbaum}
-A. S. Tanenbaum and M. van Steen.
-\emph{Distributed Systems: Principles and Paradigms}.
-2nd ed., Pearson Prentice Hall, 2007.
-
-\bibitem{usth}
-USTH ICT Department. \emph{Distributed Systems Lecture Slides}.
-Course material, lecturer Tran Giang Son.
-\end{thebibliography}
+\vspace{4pt}
+{\small\textbf{\color{cobalt}References}\\[2pt]
+\textbf{[1]} A.~Tridgell and P.~Mackerras, \emph{The rsync algorithm}, Tech.\ Report TR-CS-96-05, ANU, 1996 (\url{https://rsync.samba.org/tech_report/}).\enspace
+\textbf{[2]} MPI Forum, \emph{MPI: A Message-Passing Interface Standard v3.1}, 2015.\enspace
+\textbf{[3]} A.~S.~Tanenbaum and M.~van Steen, \emph{Distributed Systems: Principles and Paradigms}, 2nd ed., 2007.\enspace
+\textbf{[4]} USTH ICT Dept., \emph{Distributed Systems Lecture Slides} (Lecturer: Trần Giang Sơn).}
 
 \end{document}

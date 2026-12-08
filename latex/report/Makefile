@@ -12,8 +12,12 @@ $(OUT): report.tex
 		xelatex -interaction=nonstopmode -halt-on-error report.tex && \
 		xelatex -interaction=nonstopmode -halt-on-error report.tex && \
 		cp report.pdf $(OUT); \
+	elif command -v lualatex >/dev/null 2>&1; then \
+		lualatex -interaction=nonstopmode -halt-on-error report.tex && \
+		lualatex -interaction=nonstopmode -halt-on-error report.tex && \
+		cp report.pdf $(OUT); \
 	else \
-		echo "Install tectonic or xelatex to build report.pdf" >&2; exit 1; \
+		echo "Install tectonic, xelatex or lualatex to build report.pdf" >&2; exit 1; \
 	fi
 
 clean:
